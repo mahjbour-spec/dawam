@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دوام موظفي مكتب التربية والتعليم - جنوب الخليل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root{
+    --bg: #F3EFE6;
+    --paper: #FFFFFF;
+    --ink: #211E19;
+    --muted: #6B6558;
+    --primary: #0F5C46;
+    --primary-dark: #0A3D30;
+    --primary-soft: #E4EFE9;
+    --gold: #B9902E;
+    --danger: #A6362C;
+    --danger-soft: #F7E7E4;
+    --line: #E2DCCC;
+    --radius: 12px;
+    --shadow: 0 4px 18px rgba(15,32,25,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Tajawal',sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .flag-bar{
+    width:100%;
+    height:6px;
+    background:linear-gradient(90deg,
+      #000 0%, #000 33.3%,
+      #fff 33.3%, #fff 66.6%,
+      #0F5C46 66.6%, #0F5C46 100%);
+    position:relative;
+  }
+  .flag-bar::after{
+    content:"";
+    position:absolute; inset:0;
+    background:linear-gradient(120deg, rgba(166,54,44,0.85) 0%, rgba(166,54,44,0.85) 8%, transparent 8%);
+  }
+  header.site-head{
+    width:100%;
+    background:var(--primary-dark);
+    color:#fff;
+    padding:22px 16px 20px;
+    text-align:center;
+  }
+  header.site-head h1{
+    font-family:'Cairo',sans-serif;
+    font-weight:800;
+    font-size:1.5rem;
+    margin:0 0 4px;
+    letter-spacing:.3px;
+  }
+  header.site-head p{
+    margin:0;
+    color:#CFE3D9;
+    font-size:.95rem;
+    font-weight:500;
+  }
+  main{
+    width:100%;
+    max-width:760px;
+    padding:28px 16px 60px;
+    flex:1;
+  }
+  .screen{display:none;}
+  .hidden{display:none !important;}
+  .screen.active{display:block; animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  .card{
+    background:var(--paper);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    border:1px solid var(--line);
+    padding:28px 24px;
+  }
+  .week-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--primary-soft);
+    color:var(--primary-dark);
+    font-weight:700;
+    font-size:.9rem;
+    padding:8px 16px;
+    border-radius:999px;
+    margin-bottom:22px;
+  }
+  .week-pill span.dot{width:7px;height:7px;border-radius:50%;background:var(--gold);}
+
+  h2.section-title{
+    font-family:'Cairo',sans-serif;
+    font-size:1.2rem;
+    font-weight:700;
+    color:var(--primary-dark);
+    margin:0 0 18px;
+  }
+  label{
+    display:block;
+    font-weight:700;
+    font-size:.92rem;
+    margin-bottom:8px;
+    color:var(--ink);
+  }
+  input[type=text], input[type=password], select{
+    width:100%;
+    font-family:'Tajawal',sans-serif;
+    font-size:1rem;
+    padding:13px 14px;
+    border:1.5px solid var(--line);
+    border-radius:9px;
+    background:#FCFAF5;
+    color:var(--ink);
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input[type=text]:focus, input[type=password]:focus, select:focus{
+    outline:none;
+    border-color:var(--primary);
+    box-shadow:0 0 0 3px var(--primary-soft);
+  }
+  .id-input{
+    text-align:center;
+    letter-spacing:3px;
+    font-size:1.3rem;
+    font-weight:700;
+  }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:100%;
+    padding:14px 18px;
+    border:none;
+    border-radius:9px;
+    font-family:'Cairo',sans-serif;
+    font-weight:700;
+    font-size:1rem;
+    cursor:pointer;
+    transition:filter .15s, transform .1s;
+  }
+  .btn:active{transform:scale(.99);}
+  .btn-primary{background:var(--primary); color:#fff;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-outline{background:transparent; color:var(--primary-dark); border:1.5px solid var(--primary);}
+  .btn-outline:hover{background:var(--primary-soft);}
+  .btn-danger{background:var(--danger); color:#fff;}
+  .btn-ghost{background:transparent; color:var(--muted); font-weight:600; font-size:.85rem; width:auto; padding:8px 4px;}
+  .row-gap{display:flex; gap:12px; margin-top:14px;}
+  .row-gap .btn{flex:1;}
+
+  .error-msg{
+    color:var(--danger);
+    background:var(--danger-soft);
+    border:1px solid #E9C9C4;
+    padding:10px 14px;
+    border-radius:8px;
+    font-size:.88rem;
+    font-weight:600;
+    margin-top:12px;
+    display:none;
+  }
+  .error-msg.show{display:block;}
+
+  .profile-box{
+    background:var(--primary-soft);
+    border-radius:10px;
+    padding:16px 18px;
+    margin-bottom:24px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px 16px;
+  }
+  .profile-box .item .k{font-size:.75rem; color:var(--primary-dark); font-weight:700; opacity:.75; margin-bottom:2px;}
+  .profile-box .item .v{font-size:.98rem; font-weight:700; color:var(--ink);}
+
+  .counter-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:#FCFAF5;
+    border:1.5px dashed var(--line);
+    border-radius:9px;
+    padding:10px 16px;
+    margin-bottom:18px;
+    font-weight:700;
+    font-size:.9rem;
+  }
+  .counter-bar.ok{border-color:var(--primary); color:var(--primary-dark); background:var(--primary-soft);}
+
+  .day-card{
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:14px;
+    background:#FEFDFA;
+  }
+  .day-card .day-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:10px;
+  }
+  .day-card .day-head .dname{font-family:'Cairo',sans-serif; font-weight:700; color:var(--primary-dark); font-size:1.02rem;}
+  .day-card .day-head .ddate{font-size:.82rem; color:var(--muted); font-weight:600;}
+  .task-box{
+    margin-top:12px;
+    padding-top:12px;
+    border-top:1px dashed var(--line);
+    display:grid;
+    gap:10px;
+  }
+  .task-box.hidden{display:none;}
+  .task-box label{font-size:.82rem; margin-bottom:5px; color:var(--muted);}
+
+  .success-icon{
+    width:56px;height:56px;border-radius:50%;
+    background:var(--primary-soft);
+    display:flex;align-items:center;justify-content:center;
+    margin:0 auto 14px;
+    font-size:28px;color:var(--primary);
+  }
+  .success-title{text-align:center; font-family:'Cairo',sans-serif; font-weight:800; font-size:1.25rem; color:var(--primary-dark); margin-bottom:6px;}
+  .success-sub{text-align:center; color:var(--muted); font-size:.92rem; margin-bottom:22px;}
+  .summary-list{list-style:none; padding:0; margin:0 0 22px;}
+  .summary-list li{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 14px; border-bottom:1px solid var(--line); font-size:.9rem;
+  }
+  .summary-list li:last-child{border-bottom:none;}
+  .summary-list .st{font-weight:700; color:var(--primary-dark);}
+  .summary-list .st.empty{color:var(--muted); font-weight:500;}
+
+  .admin-link{
+    display:block; text-align:center; margin-top:26px;
+    color:var(--muted); font-size:.82rem; text-decoration:none; font-weight:600;
+  }
+  .admin-link:hover{color:var(--primary-dark);}
+  .mini-logo{
+    text-align:center;
+    margin-top:22px;
+    font-family:'Cairo',sans-serif;
+    font-weight:700;
+    font-size:.72rem;
+    letter-spacing:2px;
+    color:var(--line);
+    opacity:.8;
+  }
+
+  table.admin-table{
+    width:100%; border-collapse:collapse; font-size:.83rem; background:#fff;
+  }
+  table.admin-table th, table.admin-table td{
+    border:1px solid var(--line);
+    padding:8px 6px;
+    text-align:center;
+    vertical-align:middle;
+  }
+  table.admin-table thead th{
+    background:var(--primary-dark); color:#fff; font-family:'Cairo',sans-serif; font-weight:700;
+    position:sticky; top:0;
+  }
+  table.admin-table tbody tr:nth-child(even){background:#FAF8F2;}
+  table.admin-table td.dept-cell{font-weight:700; color:var(--primary-dark); text-align:right; background:var(--primary-soft);}
+  table.admin-table td.name-cell{text-align:right; font-weight:600;}
+  .status-tag{
+    display:inline-block; padding:3px 7px; border-radius:6px; font-size:.75rem; font-weight:700; white-space:nowrap;
+  }
+  .status-tag.off{background:var(--primary-soft); color:var(--primary-dark);}
+  .status-tag.leave{background:#F2E7D4; color:#8A6412;}
+  .status-tag.sick{background:#F7E7E4; color:var(--danger);}
+  .status-tag.task{background:#E4E9F7; color:#31408A;}
+  .status-tag.none{background:#EFEDE6; color:var(--muted); font-weight:500;}
+  .task-detail{display:block; font-size:.68rem; color:var(--muted); font-weight:500; margin-top:2px;}
+
+  .table-wrap{overflow-x:auto; border-radius:10px; border:1px solid var(--line);}
+
+  .admin-toolbar{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .admin-toolbar .left, .admin-toolbar .right{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  .admin-toolbar select{width:auto; padding:9px 12px;}
+  .stat-chip{
+    background:var(--primary-soft); color:var(--primary-dark); font-weight:700;
+    padding:8px 14px; border-radius:999px; font-size:.85rem; white-space:nowrap;
+  }
+  .small-btn{
+    width:auto; padding:9px 14px; font-size:.85rem;
+  }
+
+  .proxy-banner{
+    display:flex; align-items:center; gap:10px;
+    background:#FDF3E0; border:1.5px solid #EAD3A0; color:#8A6412;
+    padding:10px 14px; border-radius:9px; font-size:.87rem; font-weight:700;
+    margin-bottom:18px;
+  }
+  .dept-head-box{
+    background:var(--primary-soft); border-radius:10px; padding:14px 18px; margin-bottom:20px;
+  }
+  .dept-head-box .k{font-size:.78rem; color:var(--primary-dark); font-weight:700; opacity:.75;}
+  .dept-head-box .v{font-size:1.05rem; font-weight:800; color:var(--primary-dark); font-family:'Cairo',sans-serif;}
+  .emp-list{list-style:none; margin:0; padding:0;}
+  .emp-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:13px 14px; border:1.5px solid var(--line); border-radius:10px; margin-bottom:10px; background:#FEFDFA;
+  }
+  .emp-row .info{display:flex; flex-direction:column; gap:2px;}
+  .emp-row .info .n{font-weight:700; font-size:.95rem;}
+  .emp-row .info .j{font-size:.78rem; color:var(--muted);}
+  .emp-row .status{
+    font-size:.75rem; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap;
+  }
+  .emp-row .status.done{background:var(--primary-soft); color:var(--primary-dark);}
+  .emp-row .status.pending{background:#EFEDE6; color:var(--muted);}
+  .emp-row .actions{display:flex; gap:8px; align-items:center;}
+  .emp-row .btn{width:auto; padding:9px 16px; font-size:.85rem;}
+  .access-note{
+    background:#F7E7E4; border:1px solid #E9C9C4; color:var(--danger);
+    padding:12px 16px; border-radius:9px; font-size:.88rem; font-weight:600; margin-top:14px;
+  }
+
+  footer.site-foot{
+    text-align:center; color:var(--muted); font-size:.78rem; padding:18px; opacity:.75;
+  }
+
+  @media print{
+    header.site-head, .admin-toolbar, .admin-link, .mini-logo, footer.site-foot, .flag-bar{display:none !important;}
+    body{background:#fff;}
+    .card{box-shadow:none; border:none;}
+  }
+
+  @media (max-width:520px){
+    .profile-box{grid-template-columns:1fr;}
+    main{padding:18px 10px 50px;}
+    .card{padding:20px 16px;}
+  }
+
+  #sync-overlay{
+    position:fixed; inset:0; background:rgba(33,30,25,0.55);
+    display:flex; align-items:center; justify-content:center; z-index:9999;
+  }
+  #sync-overlay .box{
+    background:#fff; border-radius:12px; padding:26px 30px; text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.25); max-width:320px;
+  }
+  #sync-overlay .spin{
+    width:34px; height:34px; margin:0 auto 14px; border-radius:50%;
+    border:4px solid var(--primary-soft); border-top-color:var(--primary);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #sync-overlay .msg{font-family:'Cairo',sans-serif; font-weight:700; color:var(--primary-dark);}
+  #sync-overlay .sub{font-size:.82rem; color:var(--muted); margin-top:6px;}
+  #sync-badge{
+    position:fixed; bottom:12px; left:12px; z-index:500;
+    background:var(--primary-soft); color:var(--primary-dark); font-weight:700; font-size:.75rem;
+    padding:6px 12px; border-radius:999px; box-shadow:var(--shadow);
+    display:flex; align-items:center; gap:6px;
+  }
+  #sync-badge .d{width:7px;height:7px;border-radius:50%; background:var(--primary);}
+  #sync-badge.offline{background:var(--danger-soft); color:var(--danger);}
+  #sync-badge.offline .d{background:var(--danger);}
+</style>
+</head>
+<body>
+
+<div id="sync-overlay">
+  <div class="box">
+    <div class="spin"></div>
+    <div class="msg">جارٍ الاتصال بقاعدة البيانات...</div>
+    <div class="sub">الرجاء الانتظار قليلاً</div>
+  </div>
+</div>
+<div id="sync-badge" class="hidden"><span class="d"></span><span id="sync-badge-text">متصل ويتم الحفظ مباشرة</span></div>
+
+<div class="flag-bar"></div>
+<header class="site-head">
+  <h1>مكتب التربية والتعليم - جنوب الخليل</h1>
+  <p>نظام تعبئة دوام الموظفين الأسبوعي</p>
+</header>
+
+<main>
+
+  <!-- شاشة إدخال رقم الهوية -->
+  <section id="screen-login" class="screen active">
+    <div class="card">
+      <div id="week-pill-login" class="week-pill"><span class="dot"></span><span></span></div>
+      <h2 class="section-title">تسجيل الدخول</h2>
+      <label for="id-input">الرجاء إدخال رقم الهوية</label>
+      <input type="text" id="id-input" class="id-input" inputmode="numeric" maxlength="9" placeholder="—  —  —  —  —  —  —  —  —">
+      <div class="error-msg" id="login-error">رقم الهوية غير موجود ضمن قائمة موظفي المكتب. الرجاء التأكد من الرقم.</div>
+      <div class="row-gap">
+        <button class="btn btn-primary" onclick="handleLogin()">دخول</button>
+      </div>
+      <p style="text-align:center; color:var(--muted); font-size:.8rem; margin-top:16px;">
+        الدخول متاح للمشرف/ة لتعبئة دوامه، ولرئيس القسم لتعبئة دوام موظفي قسمه.
+      </p>
+      <a href="javascript:void(0)" class="admin-link" onclick="goTo('screen-admin-login')">دخول لوحة الإدارة</a>
+      <a href="javascript:void(0)" class="admin-link" onclick="goTo('screen-manage-login')">إدارة بيانات الموظفين</a>
+      <div class="mini-logo">M.J - - E.D</div>
+    </div>
+  </section>
+
+  <!-- شاشة قائمة موظفي القسم (لرئيس القسم) -->
+  <section id="screen-dept-list" class="screen">
+    <div class="card">
+      <div id="week-pill-dept" class="week-pill"><span class="dot"></span><span></span></div>
+      <div class="dept-head-box">
+        <div class="k">القسم</div>
+        <div class="v" id="dept-list-title"></div>
+      </div>
+      <h2 class="section-title">اختر الموظف لتعبئة دوامه</h2>
+      <ul class="emp-list" id="dept-emp-list"></ul>
+      <div class="row-gap">
+        <button class="btn btn-outline" onclick="goTo('screen-login'); document.getElementById('id-input').value='';">تسجيل خروج</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- شاشة تعبئة الدوام -->
+  <section id="screen-form" class="screen">
+    <div class="card">
+      <div id="week-pill-form" class="week-pill"><span class="dot"></span><span></span></div>
+
+      <div class="proxy-banner hidden" id="proxy-banner"></div>
+
+      <div class="profile-box" id="profile-box"></div>
+
+      <h2 class="section-title">تعبئة أيام الدوام</h2>
+      <div class="counter-bar" id="counter-bar">تم اختيار 0 من 3 أيام</div>
+
+      <div id="days-container"></div>
+
+      <div class="error-msg" id="form-error"></div>
+
+      <div class="row-gap">
+        <button class="btn btn-outline" id="form-back-btn" onclick="handleFormBack()">خروج</button>
+        <button class="btn btn-primary" onclick="handleSubmit()">حفظ وإرسال الدوام</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- شاشة النجاح -->
+  <section id="screen-success" class="screen">
+    <div class="card">
+      <div class="success-icon">✓</div>
+      <div class="success-title">تم حفظ بيانات الدوام بنجاح</div>
+      <div class="success-sub" id="success-sub"></div>
+      <ul class="summary-list" id="success-summary"></ul>
+      <div class="row-gap" id="success-actions"></div>
+    </div>
+  </section>
+
+  <!-- شاشة دخول الإدارة -->
+  <section id="screen-admin-login" class="screen">
+    <div class="card">
+      <h2 class="section-title">لوحة إدارة الدوام</h2>
+      <label for="admin-pass">كلمة المرور</label>
+      <input type="password" id="admin-pass" placeholder="أدخل كلمة المرور">
+      <div class="error-msg" id="admin-error">كلمة المرور غير صحيحة</div>
+      <div class="row-gap">
+        <button class="btn btn-outline" onclick="goTo('screen-login')">رجوع</button>
+        <button class="btn btn-primary" onclick="handleAdminLogin()">دخول</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- شاشة الإدارة -->
+  <section id="screen-admin" class="screen">
+    <div class="card">
+      <h2 class="section-title">سجل دوام الموظفين</h2>
+      <div class="admin-toolbar">
+        <div class="left">
+          <select id="week-select" onchange="renderAdminTable()"></select>
+          <span class="stat-chip" id="admin-stat"></span>
+        </div>
+        <div class="right">
+          <button class="btn btn-outline small-btn" onclick="exportExcel()">تصدير Excel</button>
+          <button class="btn btn-outline small-btn" onclick="window.print()">طباعة</button>
+          <button class="btn btn-danger small-btn" onclick="goTo('screen-login')">خروج</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table" id="admin-table">
+          <thead><tr>
+            <th>#</th><th>القسم</th><th>الاسم</th><th>رقم الهوية</th><th>الوظيفة</th>
+            <th>الأحد</th><th>الاثنين</th><th>الثلاثاء</th><th>الأربعاء</th><th>الخميس</th>
+          </tr></thead>
+          <tbody id="admin-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- شاشة دخول إدارة بيانات الموظفين -->
+  <section id="screen-manage-login" class="screen">
+    <div class="card">
+      <h2 class="section-title">إدارة بيانات الموظفين</h2>
+      <label for="manage-pass">كلمة المرور</label>
+      <input type="password" id="manage-pass" placeholder="أدخل كلمة المرور">
+      <div class="error-msg" id="manage-login-error">كلمة المرور غير صحيحة</div>
+      <div class="row-gap">
+        <button class="btn btn-outline" onclick="goTo('screen-login')">رجوع</button>
+        <button class="btn btn-primary" onclick="handleManageLogin()">دخول</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- شاشة إدارة بيانات الموظفين -->
+  <section id="screen-manage" class="screen">
+    <div class="card">
+      <h2 class="section-title">تعديل بيانات موظف</h2>
+      <label for="manage-search-id">ابحث برقم الهوية</label>
+      <div class="row-gap" style="margin-bottom:4px;">
+        <input type="text" id="manage-search-id" inputmode="numeric" maxlength="9" placeholder="أدخل رقم الهوية">
+        <button class="btn btn-outline" style="flex:0 0 auto; width:auto; padding:13px 22px;" onclick="manageSearchEmployee()">بحث</button>
+      </div>
+      <div class="error-msg" id="manage-search-error">لم يتم العثور على موظف بهذا الرقم</div>
+
+      <div id="manage-edit-box" class="hidden" style="margin-top:18px;">
+        <div class="task-box" style="border-top:none; padding-top:0; margin-top:0;">
+          <div>
+            <label>رقم الهوية</label>
+            <input type="text" id="edit-id" inputmode="numeric" maxlength="9">
+          </div>
+          <div>
+            <label>الاسم الكامل</label>
+            <input type="text" id="edit-name">
+          </div>
+          <div>
+            <label>القسم</label>
+            <input type="text" id="edit-dept" list="dept-list">
+          </div>
+          <div>
+            <label>الوظيفة</label>
+            <input type="text" id="edit-job" list="job-list">
+          </div>
+        </div>
+        <div class="error-msg" id="manage-edit-error"></div>
+        <div class="row-gap">
+          <button class="btn btn-danger" onclick="manageDeleteEmployee()">حذف الموظف</button>
+          <button class="btn btn-primary" onclick="manageSaveEdit()">حفظ التعديلات</button>
+        </div>
+      </div>
+
+      <hr style="border:none; border-top:1.5px dashed var(--line); margin:28px 0;">
+
+      <h2 class="section-title">إضافة موظف جديد</h2>
+      <div class="task-box" style="border-top:none; padding-top:0;">
+        <div>
+          <label>رقم الهوية</label>
+          <input type="text" id="add-id" inputmode="numeric" maxlength="9" placeholder="رقم الهوية (9 أرقام)">
+        </div>
+        <div>
+          <label>الاسم الكامل</label>
+          <input type="text" id="add-name" placeholder="الاسم الكامل">
+        </div>
+        <div>
+          <label>القسم</label>
+          <input type="text" id="add-dept" list="dept-list" placeholder="اسم القسم">
+        </div>
+        <div>
+          <label>الوظيفة</label>
+          <input type="text" id="add-job" list="job-list" placeholder="مثال: اداري/ة">
+        </div>
+      </div>
+      <div class="error-msg" id="manage-add-error"></div>
+      <div class="row-gap">
+        <button class="btn btn-primary" onclick="manageAddEmployee()">إضافة الموظف</button>
+      </div>
+
+      <datalist id="dept-list"></datalist>
+      <datalist id="job-list">
+        <option value="اداري/ة">
+        <option value="مشرف/ة">
+        <option value="رئيس القسم">
+      </datalist>
+
+      <hr style="border:none; border-top:1.5px dashed var(--line); margin:28px 0;">
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 class="section-title" style="margin:0;">كل الموظفين</h2>
+        <span class="stat-chip" id="manage-count"></span>
+      </div>
+      <input type="text" id="manage-filter" placeholder="ابحث بالاسم أو رقم الهوية أو القسم..." style="margin-bottom:14px;" oninput="renderManageTable()">
+      <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+        <table class="admin-table" id="manage-table">
+          <thead><tr><th>الاسم</th><th>رقم الهوية</th><th>القسم</th><th>الوظيفة</th><th></th></tr></thead>
+          <tbody id="manage-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="row-gap" style="margin-top:20px;">
+        <button class="btn btn-outline" onclick="goTo('screen-login'); document.getElementById('id-input').value='';">تسجيل خروج</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">مكتب التربية والتعليم - جنوب الخليل &middot; نظام داخلي لتعبئة الدوام الأسبوعي</footer>
+
+<script>
+/* ================== بيانات الموظفين ================== */
+const DEFAULT_EMPLOYEES = [{"id": "902676394", "name": "هيام محمد سعيد ابوعجمية", "dept": "الارشاد", "job": "رئيس القسم"}, {"id": "411489073", "name": "شادي ابراهيم موسى عمرو", "dept": "الارشاد", "job": "اداري/ة"}, {"id": "854873494", "name": "ايمان أحمد عثمان الرجوب", "dept": "الارشاد", "job": "اداري/ة"}, {"id": "901537845", "name": "غادة محمود يوسف الدروايش", "dept": "الارشاد", "job": "اداري/ة"}, {"id": "904645157", "name": "ميثلون يوسف محمد ابريوش", "dept": "الارشاد", "job": "اداري/ة"}, {"id": "901568113", "name": "امين سعيد سلمان الدراويش", "dept": "الفضائية التعليمية", "job": "رئيس القسم"}, {"id": "401429444", "name": "انس حامد محمد عدم", "dept": "الفضائية التعليمية", "job": "اداري"}, {"id": "859427130", "name": "احمد ناصر احمد دودين", "dept": "الفضائية التعليمية", "job": "اداري"}, {"id": "411136385", "name": "عبد المنعم اسحق عبد المنعم العمله", "dept": "قسم الابنية", "job": "رئيس القسم"}, {"id": "851961037", "name": "تماضر محمد سالم ابو الزنيد", "dept": "قسم الابنية", "job": "اداري"}, {"id": "936283308", "name": "اياد اسعد سلامه شوابكه", "dept": "قسم الابنية", "job": "اداري"}, {"id": "850623364", "name": "دعاء ابراهيم محمد جواعدة", "dept": "قسم الابنية", "job": "اداري"}, {"id": "908033053", "name": "حسام محمد خليل حمدان", "dept": "قسم الامتحانات", "job": "رئيس القسم"}, {"id": "851222869", "name": "اسيل عيسى احمد ابو هاشم", "dept": "قسم الامتحانات", "job": "اداري"}, {"id": "920269610", "name": "محمد يوسف حسن عمرو", "dept": "قسم الامتحانات", "job": "اداري"}, {"id": "411742331", "name": "زياد محمد مسلم التلاحمة", "dept": "قسم الانشطة الطلابية", "job": "رئيس القسم"}, {"id": "413301797", "name": "خولة يوسف محمد الدرابيع", "dept": "قسم الانشطة الطلابية", "job": "اداري"}, {"id": "853698520", "name": "مي نبيل صالح تكروري", "dept": "قسم الانشطة الطلابية", "job": "اداري"}, {"id": "853956951", "name": "اشرف نواف حسين ابوخرطبيل", "dept": "قسم الانشطة الطلابية", "job": "اداري"}, {"id": "937726388", "name": "كفاح علي سعيد دراويش", "dept": "قسم الانشطة الطلابية", "job": "اداري"}, {"id": "906926860", "name": "فاتن يونس محمود ابو عرقوب", "dept": "قسم التخطيط والاحصاء", "job": "رئيس القسم"}, {"id": "851365502", "name": "روان محمد عبد الفتاح حروب", "dept": "قسم التخطيط والاحصاء", "job": "اداري"}, {"id": "994500668", "name": "نايف عبدالله محمود خلاف", "dept": "قسم التخطيط والاحصاء", "job": "اداري"}, {"id": "081002255", "name": "لانا موسى عبدالفتاح صبيح", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "410438964", "name": "سهير احمد محمد حموز", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "415269083", "name": "سامي محمد جبر غنام", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "853966471", "name": "خالد جهاد خالد بريوش", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "859087058", "name": "ابتسام عبدالله محمود عرجان", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "900473604", "name": "ميرفين عبدالحميد بدوي عمرو", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "900475237", "name": "سناء اسماعيل محمود عمرو", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "900713728", "name": "رياض يوسف محمد دراويش", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "901133876", "name": "ياره حسين جمال العواوده", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "901567560", "name": "فلسطين محمد يوسف خطيب", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "902587856", "name": "ايناس محمد عبد الرحمن", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "903202521", "name": "وليد موسى سلمان ربعي", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "903900397", "name": "سريت محمد عبد شنان", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "904571957", "name": "احمد حسين خليل السواعده", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "904758901", "name": "موسى احمد محمد فرج", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "904891728", "name": "نضال على حسن طبيشه", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "906795158", "name": "مرفت بدوي حسين دراويش", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "907199160", "name": "روان تيسير محمد صوص", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "907609036", "name": "مجاهد بدوي يحيى ابوريده", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "908014509", "name": "رائد يوسف عوده جواعده", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "908031776", "name": "تغريد محمد نمر حابس", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "908032808", "name": "مصطفى عطا مصطفى الطل", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "908151947", "name": "عبلة عبد عبدالفتاح دودين", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "909869133", "name": "ايمن تيسير عثمان دراويش", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "910438399", "name": "شاكر حامد سليمان عرجان", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "911709103", "name": "طارق محمد عبد العزيز طميزة", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "913171377", "name": "ابراهيم عبدالفتاح حسن درابيع", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "916253917", "name": "اروى حسن عبدالهادي المشارقة", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "939630034", "name": "فراس عبد عبدالفتاح الدرابيع", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "941466500", "name": "مراد يوسف احمد شندي", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "941471880", "name": "محمد خليل محمود سلامين", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "942515669", "name": "محمد عيسى حسن حناتشه", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "943426163", "name": "يوسف احمد على ابوريده", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "944862747", "name": "محمود خليل اسماعيل جبور", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "946860012", "name": "سوزان طه محمد الرجعي", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "955138425", "name": "نيبال لطفي عيسى طيطي", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "958585069", "name": "ميرفت عبد الحميد بدوي عمرو", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "964378889", "name": "الهام يوسف حمد ابوعطوان", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "968446120", "name": "ابراهيم محمد عمرو", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "982022881", "name": "ابراهيم يونس ابراهيم ابوجحيشه", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "982155749", "name": "ايمن محمود محمد الشروف", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "999682677", "name": "محمد محمود عبدربه الشراونه", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "999686025", "name": "نادر ابراهيم الرواشدة", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "999847031", "name": "هيام أحمد محمد الفقير", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "900379330", "name": "علي يونس علي حوامده", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "905713822", "name": "دعاء علي عبدالمنعم دراويش", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "939386587", "name": "عبد الله عبد الحميد عبد الله الحروب", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "944686146", "name": "اروى محمد عايد أبو مقدم", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "976829408", "name": "سمر حسين خليل العمري", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "984770966", "name": "ناصر محمود عبدربه مقبول", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "852009638", "name": "هنيه محمد سالم الدرابيع", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "851451195", "name": "احلام كمال احمد عمرو", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "920651197", "name": "مرفت محمد محمود الجبور", "dept": "قسم التدريب والاشراف", "job": "مشرف/ة"}, {"id": "946092756", "name": "علا محمد عبد الفسفوس", "dept": "قسم التربية الخاصة والإرشاد", "job": "رئيس القسم"}, {"id": "908110901", "name": "نداء خضر عبد الهادي العدرة", "dept": "قسم التربية الخاصة والإرشاد", "job": "اداري/ة"}, {"id": "942512153", "name": "محمد محمود كامل مسوده", "dept": "قسم التربية الخاصة والإرشاد", "job": "اداري/ة"}, {"id": "944279397", "name": "عبير محمد محمود المغالسه", "dept": "قسم التربية الخاصة والإرشاد", "job": "اداري/ة"}, {"id": "959369356", "name": "ابتسام حسن اعقيلان ابوعرقوب", "dept": "قسم التربية الخاصة والإرشاد", "job": "اداري/ة"}, {"id": "999682057", "name": "رشا يوسف محمود عمران", "dept": "قسم التربية الخاصة والإرشاد", "job": "اداري/ة"}, {"id": "933267379", "name": "محمد موسى محمد الكومي", "dept": "قسم التعليم العام", "job": "رئيس القسم"}, {"id": "850666702", "name": "أريج سليمان محمد شراونة", "dept": "قسم التعليم العام", "job": "اداري/ة"}, {"id": "851594887", "name": "وفاء علي محمد ابو شرخ", "dept": "قسم التعليم العام", "job": "اداري/ة"}, {"id": "910653252", "name": "فاديه خالد محمد الاطرش", "dept": "قسم التعليم العام", "job": "اداري/ة"}, {"id": "910690270", "name": "امل خالد سليمان شعور", "dept": "قسم التعليم العام", "job": "اداري/ة"}, {"id": "911652519", "name": "سهام مصطفى اسماعيل السويطي", "dept": "قسم التعليم العام", "job": "اداري/ة"}, {"id": "901062166", "name": "ربا محمد عقيلان ابو عرقوب", "dept": "قسم التقنيات والحاسوب", "job": "رئيس القسم"}, {"id": "905707717", "name": "اسماعيل ابراهيم مصلح المحاريق", "dept": "قسم التقنيات والحاسوب", "job": "اداري/ة"}, {"id": "911707594", "name": "ابراهيم محمد ابراهيم زيدات", "dept": "قسم التقنيات والحاسوب", "job": "اداري/ة"}, {"id": "900410796", "name": "محمد اشرف محمد يونس نموره", "dept": "قسم الديوان", "job": "رئيس القسم"}, {"id": "402653299", "name": "فراس بهجت محمد حريبات", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "404195570", "name": "محمد ماهر وجيه الهندي", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "850326364", "name": "ليندا عايد يوسف دراويش", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "851411629", "name": "رحمة عزمي عامر الرجوب", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "852239797", "name": "حنين محمود محمد خطيب", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "859875221", "name": "مؤزر محمود يوسف قزاز", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "909511446", "name": "عيسى عبدالرحمن محمود ابو زنيد", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "910439033", "name": "مجدي عبد الحميد احمد اطميزه", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "911500874", "name": "بسمة سليمان عيد عزازمة", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "912066149", "name": "عيسى شحدة محمد الرجوب", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "936155878", "name": "سحر يوسف احمد الشروخ", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "937292951", "name": "باسل محمد عبد الجليل الرجعي", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "942502865", "name": "شريف احمد محمد سليمان", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "944693951", "name": "سنان أحمد يونس نموره", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "962907960", "name": "محمود محمد عودة فسيس", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "851598805", "name": "ابراهيم محمد ابراهيم زين", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "967935362", "name": "اسماعيل نعمان عبد المنعم شنران", "dept": "قسم الديوان", "job": "اداري/ة"}, {"id": "982002123", "name": "داهود محارب احمد ابو هاشم", "dept": "قسم الرقابة الداخلية", "job": "رئيس القسم"}, {"id": "941681512", "name": "هبة احمد خليل النمورة", "dept": "قسم الرقابة الداخلية", "job": "اداري/ة"}, {"id": "946942455", "name": "ايهاب عبد القادر احمد خلاف", "dept": "قسم الشؤون الادارية", "job": "رئيس القسم"}, {"id": "911651827", "name": "عماد عبدالحليم فهيد دغامين", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "410242580", "name": "الاء خليل احمد المناصرة", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "414806760", "name": "برهم شحادة برهم ابوطربوش", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "905669305", "name": "عبدالله عبدالرحمن عبدالله طميزه", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "908305881", "name": "عامر سليمان رمضان ابوكرش", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "910363266", "name": "أنوار أحمد إسماعيل ابوشرخ", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "910659184", "name": "دريد محمد محمود حوامده", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "911542348", "name": "محمد مرشد محمد السويطي", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "911651826", "name": "عماد عبدالحليم فهيد دغامين", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "920108461", "name": "رماح محمد عامر ابوشرار", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "920188612", "name": "شيرين حسين عقيلان ابو عرقوب", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "983022047", "name": "نهى محمد يوسف ابوعواد", "dept": "قسم الشؤون الادارية", "job": "اداري/ة"}, {"id": "850620394", "name": "جهاد عزمي شاكر ملحم", "dept": "قسم الشؤون المالية", "job": "اداري/ة"}, {"id": "852237759", "name": "حمزة يوسف محمد سيد احمد", "dept": "قسم الشؤون المالية", "job": "اداري/ة"}, {"id": "859314593", "name": "ضياء الدين محمد أحمد ربعي", "dept": "قسم الشؤون المالية", "job": "اداري/ة"}, {"id": "907481477", "name": "احمد غالب احمد الزعارير", "dept": "قسم الشؤون المالية", "job": "اداري/ة"}, {"id": "905189536", "name": "أسيل محمد خليل ابو زنيد", "dept": "قسم الصحة المدرسية", "job": "اداري/ة"}, {"id": "948404645", "name": "مهند فارس حسين مسالمة", "dept": "قسم العلاقات العامة", "job": "رئيس القسم"}, {"id": "852899434", "name": "فؤاد فهمي فضل جبارين", "dept": "قسم العلاقات العامة", "job": "اداري/ة"}, {"id": "979216082", "name": "سعاد عبد الجبار أحمد فراج", "dept": "قسم الكتب والمطبوعات", "job": "رئيس القسم"}, {"id": "854035250", "name": "صابرين حسن محمد نصر", "dept": "قسم الكتب والمطبوعات", "job": "اداري/ة"}, {"id": "910654904", "name": "اكرام احمد عبدالهادي ابو قرندل", "dept": "قسم الكتب والمطبوعات", "job": "اداري/ة"}, {"id": "999240773", "name": "احمد يوسف محمد السيداحمد", "dept": "قسم الكتب والمطبوعات", "job": "اداري/ة"}, {"id": "999846918", "name": "فاطمة محمد حسين كتلو", "dept": "قسم الكتب والمطبوعات", "job": "اداري/ة"}, {"id": "911521706", "name": "منار اسماعيل محمد بطاط", "dept": "قسم اللوازم", "job": "رئيس القسم"}, {"id": "850636762", "name": "حمزة محمد عبد القادر قزاز", "dept": "قسم اللوازم", "job": "اداري/ة"}, {"id": "901538249", "name": "محمود موسى محمود ربعي", "dept": "قسم اللوازم", "job": "اداري/ة"}, {"id": "925058455", "name": "نجاح محمد محمود التلاحمة", "dept": "قسم اللوازم", "job": "اداري/ة"}, {"id": "949565253", "name": "باسم فواز محمد اقطيط", "dept": "قسم اللوازم", "job": "اداري/ة"}, {"id": "852798180", "name": "اكرام عيسى محمد هوارين", "dept": "قسم المتابعة المالية والادارية ومتابعة الميدان", "job": "اداري/ة"}, {"id": "902743533", "name": "منى جميل مرشد نمر", "dept": "قسم المتابعة المالية والادارية ومتابعة الميدان", "job": "اداري/ة"}, {"id": "979231677", "name": "سعديه عبدالوهاب عبدربه الخوره", "dept": "قسم المتابعة المالية والادارية ومتابعة الميدان", "job": "اداري/ة"}, {"id": "900469370", "name": "سهير احمد عايد شديد", "dept": "مشرف تعليم مهني", "job": "رئيس القسم"}, {"id": "946834421", "name": "حسن ابراهيم محمود جبرين", "dept": "مكتب الظاهرية", "job": "رئيس القسم"}, {"id": "941465254", "name": "ميسم اسماعيل محمد بطاط", "dept": "مكتب الظاهرية", "job": "اداري/ة"}, {"id": "937181790", "name": "عبير يوسف ملحم قيسية", "dept": "مكتب الظاهرية", "job": "اداري/ة"}, {"id": "984292086", "name": "حنان عبدالقادر حسن طلول", "dept": "مكتب الظاهرية", "job": "اداري/ة"}];
+
+/* ================== إعداد Firebase (قاعدة بيانات مشتركة بالوقت الفعلي) ==================
+   عدّل القيم التالية بالقيم الخاصة بمشروعك على Firebase (console.firebase.google.com).
+   بدون هذا الإعداد لن يعمل حفظ أو مزامنة أي بيانات. */
+const firebaseConfig = {
+  apiKey: "AIzaSyADX7qawPa-Ctd_n-0wWq80an4IS6JErR4",
+  authDomain: "dawam-f553a.firebaseapp.com",
+  databaseURL: "https://dawam-f553a-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "dawam-f553a",
+  storageBucket: "dawam-f553a.firebasestorage.app",
+  messagingSenderId: "738867765617",
+  appId: "1:738867765617:web:d592cd6b9f464a2efb56d0"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let employeesLoaded = false;
+let submissionsLoaded = false;
+let submissionsCache = {}; // { weekKey: { empId: record } }
+
+function empListToObj(list){
+  const obj = {};
+  list.forEach(e => { obj[e.id] = e; });
+  return obj;
+}
+
+function getEmployees(){
+  // القيمة الحية تُبنى وتُحدَّث تلقائيًا عبر مستمع Firebase (initFirebaseSync)
+  return EMP_LIST;
+}
+function saveEmployees(list){
+  db.ref('employees').set(empListToObj(list));
+}
+
+function hideOverlayIfReady(){
+  if (employeesLoaded && submissionsLoaded){
+    document.getElementById('sync-overlay').classList.add('hidden');
+    const badge = document.getElementById('sync-badge');
+    badge.classList.remove('hidden');
+  }
+}
+
+function refreshVisibleScreen(){
+  const active = document.querySelector('.screen.active');
+  if (!active) return;
+  if (active.id === 'screen-admin') renderAdminTable();
+  if (active.id === 'screen-dept-list' && actingHead) openDeptList(actingHead);
+  if (active.id === 'screen-manage') renderManageTable();
+}
+
+function setConnectionBadge(connected){
+  const badge = document.getElementById('sync-badge');
+  const text = document.getElementById('sync-badge-text');
+  if (connected){
+    badge.classList.remove('offline');
+    text.textContent = 'متصل ويتم الحفظ مباشرة';
+  } else {
+    badge.classList.add('offline');
+    text.textContent = 'لا يوجد اتصال بالإنترنت - لن يتم الحفظ';
+  }
+}
+
+function initFirebaseSync(){
+  db.ref('.info/connected').on('value', snap => {
+    setConnectionBadge(snap.val() === true);
+  });
+
+  db.ref('employees').on('value', snap => {
+    const val = snap.val();
+    if (val){
+      EMP_LIST = Object.values(val);
+    } else {
+      // أول تشغيل للموقع: نزرع قائمة الموظفين الافتراضية في قاعدة البيانات
+      EMP_LIST = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+      db.ref('employees').set(empListToObj(EMP_LIST));
+    }
+    employeesLoaded = true;
+    hideOverlayIfReady();
+    refreshVisibleScreen();
+  }, err => {
+    alert('تعذّر الاتصال بقاعدة البيانات. تأكد من إعداد Firebase بشكل صحيح.');
+    console.error(err);
+  });
+
+  db.ref('submissions').on('value', snap => {
+    submissionsCache = snap.val() || {};
+    submissionsLoaded = true;
+    hideOverlayIfReady();
+    refreshVisibleScreen();
+  }, err => {
+    alert('تعذّر الاتصال بقاعدة البيانات. تأكد من إعداد Firebase بشكل صحيح.');
+    console.error(err);
+  });
+}
+
+const ADMIN_PASSWORD = "983025461";
+const DAY_NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس"];
+const STATUS_OPTIONS = ["دوام مكتبي","اجازة سنوية","إجازة امومة","إجازة مرضية","تكليف بمهمة"];
+const MAX_DAYS = 3;
+const STORAGE_PREFIX = "office_attendance_v1_";
+const LOGIN_ALLOWED_JOBS = ["مشرف/ة", "رئيس القسم"];
+
+let EMP_LIST = [];            // القائمة الحية للموظفين (قابلة للتعديل من صفحة الإدارة)
+let currentEmployee = null;   // الموظف الذي تتم تعبئة دوامه حاليًا
+let currentWeek = null;
+let formMode = 'self';        // 'self' أو 'proxy'
+let actingHead = null;        // رئيس القسم الذي يعبئ بالنيابة (في حالة proxy)
+
+/* ================== أدوات التاريخ ================== */
+function pad(n){ return String(n).padStart(2,'0'); }
+function isoDate(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function formatArabicDate(d){ return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; }
+
+function getMostRecentFridayTen(now){
+  const day = now.getDay(); // Friday = 5
+  const diff = (day - 5 + 7) % 7;
+  let friday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff, 10, 0, 0, 0);
+  if (friday.getTime() > now.getTime()) {
+    friday = new Date(friday.getFullYear(), friday.getMonth(), friday.getDate() - 7, 10, 0, 0, 0);
+  }
+  return friday;
+}
+
+function computeWeek(now = new Date()){
+  const friday = getMostRecentFridayTen(now);
+  const sunday = new Date(friday.getFullYear(), friday.getMonth(), friday.getDate() + 2, 0,0,0,0);
+  const days = DAY_NAMES.map((name, i) => {
+    const dt = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i);
+    return { name, date: dt, iso: isoDate(dt) };
+  });
+  return { days, key: isoDate(sunday) };
+}
+
+function weekLabel(week){
+  const first = week.days[0].date, last = week.days[4].date;
+  return `الأسبوع الحالي: من ${formatArabicDate(first)} إلى ${formatArabicDate(last)}`;
+}
+
+/* ================== التخزين (Firebase Realtime Database) ==================
+   يتم حفظ كل تعبئة مباشرة في السحابة تحت المسار: submissions/{weekKey}/{employeeId}
+   وتصل التحديثات لحظيًا لكل من يفتح الرابط عبر مستمع onValue في initFirebaseSync(). */
+function saveSubmission(record){
+  db.ref(`submissions/${record.weekKey}/${record.id}`).set(record)
+    .catch(err => {
+      alert('حدث خطأ أثناء الحفظ. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.');
+      console.error(err);
+    });
+}
+function loadSubmission(weekKey, id){
+  const wk = submissionsCache[weekKey];
+  return (wk && wk[id]) ? wk[id] : null;
+}
+function getAllWeekKeys(){
+  const keys = new Set(Object.keys(submissionsCache));
+  keys.add(currentWeek.key);
+  return Array.from(keys).sort().reverse();
+}
+function getSubmissionsForWeek(weekKey){
+  const wk = submissionsCache[weekKey];
+  return wk ? Object.values(wk) : [];
+}
+
+/* ================== التنقل بين الشاشات ================== */
+function goTo(screenId){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  document.getElementById('login-error').classList.remove('show');
+  document.getElementById('admin-error').classList.remove('show');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ================== شاشة تسجيل الدخول ================== */
+document.getElementById('id-input').addEventListener('input', function(e){
+  this.value = this.value.replace(/[^0-9]/g,'');
+});
+document.getElementById('id-input').addEventListener('keydown', function(e){
+  if (e.key === 'Enter') handleLogin();
+});
+
+function handleLogin(){
+  const idVal = document.getElementById('id-input').value.trim();
+  const emp = EMP_LIST.find(e => e.id === idVal || e.id === idVal.padStart(9,'0'));
+  const errBox = document.getElementById('login-error');
+
+  if (!emp){
+    errBox.textContent = 'رقم الهوية غير موجود ضمن قائمة موظفي المكتب. الرجاء التأكد من الرقم.';
+    errBox.classList.add('show');
+    return;
+  }
+
+  if (!LOGIN_ALLOWED_JOBS.includes(emp.job)){
+    errBox.textContent = 'هذه الوظيفة لا تملك صلاحية الدخول المباشر لتعبئة الدوام. الرجاء التواصل مع رئيس القسم لتعبئة دوامك.';
+    errBox.classList.add('show');
+    return;
+  }
+
+  errBox.classList.remove('show');
+
+  if (emp.job === 'رئيس القسم'){
+    actingHead = emp;
+    openDeptList(emp);
+  } else {
+    formMode = 'self';
+    actingHead = null;
+    currentEmployee = emp;
+    openForm();
+  }
+}
+
+/* ================== شاشة قائمة موظفي القسم ================== */
+function openDeptList(head){
+  document.querySelector('#week-pill-dept span:last-child').textContent = weekLabel(currentWeek);
+  document.getElementById('dept-list-title').textContent = head.dept;
+
+  const deptEmployees = EMP_LIST
+    .filter(e => e.dept === head.dept)
+    .sort((a,b) => a.name.localeCompare(b.name,'ar'));
+
+  const list = document.getElementById('dept-emp-list');
+  list.innerHTML = deptEmployees.map(e => {
+    const sub = loadSubmission(currentWeek.key, e.id);
+    const statusHtml = sub
+      ? '<span class="status done">تم التعبئة</span>'
+      : '<span class="status pending">لم يتم بعد</span>';
+    return `
+      <li class="emp-row">
+        <div class="info">
+          <span class="n">${e.name}</span>
+          <span class="j">${e.job}${e.id===head.id ? ' (أنت)' : ''}</span>
+        </div>
+        <div class="actions">
+          ${statusHtml}
+          <button class="btn btn-primary" onclick="startProxyFill('${e.id}')">${sub ? 'تعديل' : 'تعبئة'}</button>
+        </div>
+      </li>
+    `;
+  }).join('');
+
+  goTo('screen-dept-list');
+}
+
+function startProxyFill(empId){
+  const emp = EMP_LIST.find(e => e.id === empId);
+  if (!emp) return;
+  currentEmployee = emp;
+  formMode = 'proxy';
+  openForm();
+}
+
+function handleFormBack(){
+  if (formMode === 'proxy' && actingHead){
+    openDeptList(actingHead);
+  } else {
+    document.getElementById('id-input').value = '';
+    goTo('screen-login');
+  }
+}
+
+/* ================== شاشة تعبئة الدوام ================== */
+function renderProfileBox(targetId){
+  document.getElementById(targetId).innerHTML = `
+    <div class="item"><div class="k">الاسم</div><div class="v">${currentEmployee.name}</div></div>
+    <div class="item"><div class="k">رقم الهوية</div><div class="v">${currentEmployee.id}</div></div>
+    <div class="item"><div class="k">القسم</div><div class="v">${currentEmployee.dept}</div></div>
+    <div class="item"><div class="k">الوظيفة</div><div class="v">${currentEmployee.job}</div></div>
+  `;
+}
+
+function openForm(){
+  renderProfileBox('profile-box');
+  document.querySelector('#week-pill-form span:last-child').textContent = weekLabel(currentWeek);
+
+  const banner = document.getElementById('proxy-banner');
+  const backBtn = document.getElementById('form-back-btn');
+  if (formMode === 'proxy' && actingHead){
+    banner.classList.remove('hidden');
+    banner.textContent = `تتم التعبئة بواسطة رئيس القسم: ${actingHead.name}`;
+    backBtn.textContent = 'رجوع لقائمة القسم';
+  } else {
+    banner.classList.add('hidden');
+    backBtn.textContent = 'خروج';
+  }
+
+  const existing = loadSubmission(currentWeek.key, currentEmployee.id);
+
+  const container = document.getElementById('days-container');
+  container.innerHTML = currentWeek.days.map((d, i) => {
+    const prev = existing ? existing.days[i] : null;
+    const statusVal = prev ? prev.status : '';
+    const options = ['<option value="">-- اختر --</option>']
+      .concat(STATUS_OPTIONS.map(o => `<option value="${o}" ${o===statusVal?'selected':''}>${o}</option>`)).join('');
+    const showTask = statusVal === 'تكليف بمهمة';
+    return `
+      <div class="day-card">
+        <div class="day-head">
+          <span class="dname">${d.name}</span>
+          <span class="ddate">${formatArabicDate(d.date)}</span>
+        </div>
+        <select class="status-select" data-idx="${i}" onchange="onStatusChange(this)">${options}</select>
+        <div class="task-box ${showTask?'':'hidden'}" id="task-box-${i}">
+          <div>
+            <label>مكان المهمة</label>
+            <input type="text" id="task-loc-${i}" placeholder="مثال: مديرية التربية" value="${prev && prev.location ? prev.location : ''}">
+          </div>
+          <div>
+            <label>طبيعة المهمة</label>
+            <input type="text" id="task-nature-${i}" placeholder="مثال: حضور اجتماع" value="${prev && prev.nature ? prev.nature : ''}">
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.querySelectorAll('.status-select').forEach(sel => { sel.dataset.prev = sel.value || ''; });
+  document.getElementById('form-error').classList.remove('show');
+  updateCounter();
+  goTo('screen-form');
+}
+
+function onStatusChange(sel){
+  const selects = document.querySelectorAll('.status-select');
+  const filled = Array.from(selects).filter(s => s.value !== '').length;
+  if (filled > MAX_DAYS){
+    alert(`يمكن اختيار ${MAX_DAYS} أيام فقط من أصل 5. الرجاء إلغاء اختيار يوم آخر أولاً.`);
+    sel.value = sel.dataset.prev;
+  } else {
+    sel.dataset.prev = sel.value;
+  }
+  const idx = sel.dataset.idx;
+  const box = document.getElementById(`task-box-${idx}`);
+  if (sel.value === 'تكليف بمهمة'){
+    box.classList.remove('hidden');
+  } else {
+    box.classList.add('hidden');
+    document.getElementById(`task-loc-${idx}`).value = '';
+    document.getElementById(`task-nature-${idx}`).value = '';
+  }
+  updateCounter();
+}
+
+function updateCounter(){
+  const selects = document.querySelectorAll('.status-select');
+  const filled = Array.from(selects).filter(s => s.value !== '').length;
+  const bar = document.getElementById('counter-bar');
+  bar.textContent = `تم اختيار ${filled} من ${MAX_DAYS} أيام`;
+  bar.classList.toggle('ok', filled === MAX_DAYS);
+}
+
+function handleSubmit(){
+  const selects = document.querySelectorAll('.status-select');
+  const filled = Array.from(selects).filter(s => s.value !== '').length;
+  const errBox = document.getElementById('form-error');
+
+  if (filled !== MAX_DAYS){
+    errBox.textContent = `الرجاء اختيار ${MAX_DAYS} أيام بالضبط قبل الحفظ (تم اختيار ${filled} فقط).`;
+    errBox.classList.add('show');
+    return;
+  }
+
+  const days = [];
+  for (let i=0;i<5;i++){
+    const status = document.querySelector(`.status-select[data-idx="${i}"]`).value;
+    let location = '', nature = '';
+    if (status === 'تكليف بمهمة'){
+      location = document.getElementById(`task-loc-${i}`).value.trim();
+      nature = document.getElementById(`task-nature-${i}`).value.trim();
+      if (!location || !nature){
+        errBox.textContent = `الرجاء تعبئة "مكان المهمة" و"طبيعة المهمة" ليوم ${DAY_NAMES[i]}.`;
+        errBox.classList.add('show');
+        return;
+      }
+    }
+    days.push({ day: DAY_NAMES[i], date: currentWeek.days[i].iso, status, location, nature });
+  }
+
+  errBox.classList.remove('show');
+
+  const record = {
+    id: currentEmployee.id,
+    name: currentEmployee.name,
+    dept: currentEmployee.dept,
+    job: currentEmployee.job,
+    weekKey: currentWeek.key,
+    submittedAt: new Date().toISOString(),
+    filledBy: (formMode === 'proxy' && actingHead) ? { id: actingHead.id, name: actingHead.name } : { id: currentEmployee.id, name: currentEmployee.name },
+    days
+  };
+  saveSubmission(record);
+  showSuccess(record);
+}
+
+function showSuccess(record){
+  document.getElementById('success-sub').textContent = weekLabel(currentWeek);
+  const list = document.getElementById('success-summary');
+  list.innerHTML = record.days.map(d => {
+    const st = d.status
+      ? `<span class="st">${d.status}${d.status==='تكليف بمهمة' ? ' — '+d.location+' / '+d.nature : ''}</span>`
+      : `<span class="st empty">لم يتم الاختيار</span>`;
+    return `<li><span>${d.day} (${d.date})</span>${st}</li>`;
+  }).join('');
+
+  const actions = document.getElementById('success-actions');
+  if (formMode === 'proxy' && actingHead){
+    actions.innerHTML = `
+      <button class="btn btn-outline" onclick="reopenForm()">تعديل هذا الموظف</button>
+      <button class="btn btn-primary" onclick="openDeptList(actingHead)">العودة لقائمة القسم</button>
+    `;
+  } else {
+    actions.innerHTML = `
+      <button class="btn btn-outline" onclick="reopenForm()">تعديل البيانات</button>
+      <button class="btn btn-primary" onclick="document.getElementById('id-input').value=''; goTo('screen-login');">تسجيل خروج</button>
+    `;
+  }
+
+  goTo('screen-success');
+}
+
+function reopenForm(){
+  openForm();
+}
+
+/* ================== لوحة الإدارة ================== */
+function handleAdminLogin(){
+  const val = document.getElementById('admin-pass').value.trim();
+  const err = document.getElementById('admin-error');
+  if (val !== ADMIN_PASSWORD){
+    err.classList.add('show');
+    return;
+  }
+  err.classList.remove('show');
+  document.getElementById('admin-pass').value = '';
+  openAdmin();
+}
+
+function openAdmin(){
+  const sel = document.getElementById('week-select');
+  const weeks = getAllWeekKeys();
+  sel.innerHTML = weeks.map(w => {
+    const isCurrent = w === currentWeek.key;
+    return `<option value="${w}">${w}${isCurrent ? ' (الأسبوع الحالي)' : ''}</option>`;
+  }).join('');
+  sel.value = currentWeek.key;
+  goTo('screen-admin');
+  renderAdminTable();
+}
+
+function statusTagClass(status){
+  switch(status){
+    case 'دوام مكتبي': return 'off';
+    case 'اجازة سنوية': return 'leave';
+    case 'إجازة امومة': return 'leave';
+    case 'إجازة مرضية': return 'sick';
+    case 'تكليف بمهمة': return 'task';
+    default: return 'none';
+  }
+}
+
+function renderAdminTable(){
+  const weekKey = document.getElementById('week-select').value;
+  const submissions = getSubmissionsForWeek(weekKey)
+    .sort((a,b) => a.dept.localeCompare(b.dept,'ar') || a.name.localeCompare(b.name,'ar'));
+
+  document.getElementById('admin-stat').textContent = `عدد المسجلين: ${submissions.length} من ${EMP_LIST.length}`;
+
+  const tbody = document.getElementById('admin-tbody');
+  if (submissions.length === 0){
+    tbody.innerHTML = `<tr><td colspan="10" style="padding:24px; color:var(--muted);">لا توجد بيانات مسجلة لهذا الأسبوع بعد</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = submissions.map((s, i) => {
+    const dayCells = s.days.map(d => {
+      if (!d.status) return `<td><span class="status-tag none">—</span></td>`;
+      const cls = statusTagClass(d.status);
+      const extra = d.status === 'تكليف بمهمة'
+        ? `<span class="task-detail">${d.location} / ${d.nature}</span>` : '';
+      return `<td><span class="status-tag ${cls}">${d.status}</span>${extra}</td>`;
+    }).join('');
+    return `<tr>
+      <td>${i+1}</td>
+      <td class="dept-cell">${s.dept}</td>
+      <td class="name-cell">${s.name}</td>
+      <td>${s.id}</td>
+      <td>${s.job}</td>
+      ${dayCells}
+    </tr>`;
+  }).join('');
+}
+
+function exportExcel(){
+  const weekKey = document.getElementById('week-select').value;
+  const submissions = getSubmissionsForWeek(weekKey)
+    .sort((a,b) => a.dept.localeCompare(b.dept,'ar') || a.name.localeCompare(b.name,'ar'));
+
+  const header = ['#','القسم','الاسم','رقم الهوية','الوظيفة', ...DAY_NAMES];
+  const rows = submissions.map((s, i) => {
+    const dayVals = s.days.map(d => {
+      if (!d.status) return '—';
+      return d.status === 'تكليف بمهمة' ? `${d.status} (${d.location} / ${d.nature})` : d.status;
+    });
+    return [i+1, s.dept, s.name, s.id, s.job, ...dayVals];
+  });
+
+  const aoa = [header, ...rows];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [
+    {wch:4}, {wch:26}, {wch:26}, {wch:12}, {wch:14},
+    {wch:18}, {wch:18}, {wch:18}, {wch:18}, {wch:18}
+  ];
+  ws['!views'] = [{ rightToLeft: true }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'دوام الموظفين');
+  XLSX.writeFile(wb, `دوام_الموظفين_${weekKey}.xlsx`);
+}
+
+/* ================== إدارة بيانات الموظفين ================== */
+const MANAGE_PASSWORD = "114114";
+let manageSelectedId = null;
+
+function handleManageLogin(){
+  const val = document.getElementById('manage-pass').value.trim();
+  const err = document.getElementById('manage-login-error');
+  if (val !== MANAGE_PASSWORD){
+    err.classList.add('show');
+    return;
+  }
+  err.classList.remove('show');
+  document.getElementById('manage-pass').value = '';
+  openManage();
+}
+
+function uniqueDepts(){
+  return Array.from(new Set(EMP_LIST.map(e => e.dept))).sort((a,b) => a.localeCompare(b,'ar'));
+}
+
+function openManage(){
+  document.getElementById('manage-search-id').value = '';
+  document.getElementById('manage-filter').value = '';
+  document.getElementById('manage-edit-box').classList.add('hidden');
+  document.getElementById('manage-search-error').classList.remove('show');
+  document.getElementById('manage-add-error').classList.remove('show');
+  document.getElementById('add-id').value = '';
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-dept').value = '';
+  document.getElementById('add-job').value = '';
+
+  const deptList = document.getElementById('dept-list');
+  deptList.innerHTML = uniqueDepts().map(d => `<option value="${d}">`).join('');
+
+  renderManageTable();
+  goTo('screen-manage');
+}
+
+function manageSearchEmployee(){
+  const idVal = document.getElementById('manage-search-id').value.trim();
+  const emp = EMP_LIST.find(e => e.id === idVal || e.id === idVal.padStart(9,'0'));
+  const err = document.getElementById('manage-search-error');
+  const box = document.getElementById('manage-edit-box');
+
+  if (!emp){
+    err.classList.add('show');
+    box.classList.add('hidden');
+    return;
+  }
+  err.classList.remove('show');
+  manageSelectedId = emp.id;
+  document.getElementById('edit-id').value = emp.id;
+  document.getElementById('edit-name').value = emp.name;
+  document.getElementById('edit-dept').value = emp.dept;
+  document.getElementById('edit-job').value = emp.job;
+  document.getElementById('manage-edit-error').classList.remove('show');
+  box.classList.remove('hidden');
+}
+
+function loadEmployeeIntoEditor(id){
+  document.getElementById('manage-search-id').value = id;
+  manageSearchEmployee();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function manageSaveEdit(){
+  const errBox = document.getElementById('manage-edit-error');
+  const newId = document.getElementById('edit-id').value.trim().padStart(9,'0');
+  const newName = document.getElementById('edit-name').value.trim();
+  const newDept = document.getElementById('edit-dept').value.trim();
+  const newJob = document.getElementById('edit-job').value.trim();
+
+  if (!newId || newId.length !== 9 || !/^\d{9}$/.test(newId)){
+    errBox.textContent = 'رقم الهوية يجب أن يتكون من 9 أرقام.';
+    errBox.classList.add('show');
+    return;
+  }
+  if (!newName || !newDept || !newJob){
+    errBox.textContent = 'الرجاء تعبئة جميع الحقول (الاسم، القسم، الوظيفة).';
+    errBox.classList.add('show');
+    return;
+  }
+  if (newId !== manageSelectedId && EMP_LIST.some(e => e.id === newId)){
+    errBox.textContent = 'رقم الهوية الجديد مستخدم بالفعل لموظف آخر.';
+    errBox.classList.add('show');
+    return;
+  }
+
+  const idx = EMP_LIST.findIndex(e => e.id === manageSelectedId);
+  if (idx === -1) return;
+  EMP_LIST[idx] = { id: newId, name: newName, dept: newDept, job: newJob };
+  saveEmployees(EMP_LIST);
+  manageSelectedId = newId;
+  errBox.classList.remove('show');
+  alert('تم حفظ تعديلات الموظف بنجاح.');
+  openManage();
+}
+
+function manageDeleteEmployee(){
+  if (!manageSelectedId) return;
+  const emp = EMP_LIST.find(e => e.id === manageSelectedId);
+  if (!emp) return;
+  if (!confirm(`هل أنت متأكد من حذف الموظف "${emp.name}"؟ سيتم حذفه نهائيًا من القائمة.`)) return;
+  EMP_LIST = EMP_LIST.filter(e => e.id !== manageSelectedId);
+  saveEmployees(EMP_LIST);
+  manageSelectedId = null;
+  openManage();
+}
+
+function manageAddEmployee(){
+  const errBox = document.getElementById('manage-add-error');
+  const id = document.getElementById('add-id').value.trim().padStart(9,'0');
+  const name = document.getElementById('add-name').value.trim();
+  const dept = document.getElementById('add-dept').value.trim();
+  const job = document.getElementById('add-job').value.trim();
+
+  if (!id || id.length !== 9 || !/^\d{9}$/.test(id)){
+    errBox.textContent = 'رقم الهوية يجب أن يتكون من 9 أرقام.';
+    errBox.classList.add('show');
+    return;
+  }
+  if (!name || !dept || !job){
+    errBox.textContent = 'الرجاء تعبئة جميع الحقول (الاسم، القسم، الوظيفة).';
+    errBox.classList.add('show');
+    return;
+  }
+  if (EMP_LIST.some(e => e.id === id)){
+    errBox.textContent = 'رقم الهوية مستخدم بالفعل لموظف آخر.';
+    errBox.classList.add('show');
+    return;
+  }
+
+  EMP_LIST.push({ id, name, dept, job });
+  saveEmployees(EMP_LIST);
+  errBox.classList.remove('show');
+  alert('تمت إضافة الموظف بنجاح.');
+  openManage();
+}
+
+function renderManageTable(){
+  const filterVal = document.getElementById('manage-filter').value.trim().toLowerCase();
+  let list = EMP_LIST.slice().sort((a,b) => a.dept.localeCompare(b.dept,'ar') || a.name.localeCompare(b.name,'ar'));
+  if (filterVal){
+    list = list.filter(e =>
+      e.name.toLowerCase().includes(filterVal) ||
+      e.id.includes(filterVal) ||
+      e.dept.toLowerCase().includes(filterVal)
+    );
+  }
+  document.getElementById('manage-count').textContent = `العدد: ${list.length} من ${EMP_LIST.length}`;
+  document.getElementById('manage-tbody').innerHTML = list.map(e => `
+    <tr>
+      <td class="name-cell">${e.name}</td>
+      <td>${e.id}</td>
+      <td class="dept-cell">${e.dept}</td>
+      <td>${e.job}</td>
+      <td><button class="btn btn-outline small-btn" onclick="loadEmployeeIntoEditor('${e.id}')">تعديل</button></td>
+    </tr>
+  `).join('');
+}
+
+/* ================== تهيئة أولية ================== */
+function init(){
+  currentWeek = computeWeek();
+  document.querySelector('#week-pill-login span:last-child').textContent = weekLabel(currentWeek);
+  initFirebaseSync();
+}
+init();
+</script>
+</body>
+</html>
